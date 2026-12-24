@@ -15,19 +15,26 @@ h1{color:#00ff88;margin:22px 0 5px}
 p{color:#b5d9c8}
 canvas{
  display:block;margin:20px auto;
- max-width:94vw;background:#142b22;
- border:3px solid #00ff88;border-radius:14px;
+ width:min(94vw,360px);
+ height:auto;
+ background:#142b22;
+ border:3px solid #00ff88;
+ border-radius:14px;
+ touch-action:none;
 }
 button{
  background:#00e676;color:#062015;
- border:0;border-radius:10px;padding:13px 25px;
- font-size:17px;font-weight:bold;cursor:pointer;
+ border:0;border-radius:10px;
+ padding:13px 25px;font-size:17px;
+ font-weight:bold;cursor:pointer;
 }
 </style>
 </head>
 <body>
+
 <h1>⚽ FOOTBALL 12 GAMES</h1>
 <p>🐤 FLAPPY AI — Powered by ChatGPT</p>
+
 <canvas id="game" width="360" height="520"></canvas>
 <button id="start">START GAME</button>
 <p>Press SPACE or tap the game to fly!</p>
@@ -36,24 +43,43 @@ button{
 const c=document.getElementById("game");
 const ctx=c.getContext("2d");
 const start=document.getElementById("start");
-let bird, pipes, score, running, dead, frame;
+
+const mobile=window.matchMedia("(pointer: coarse)").matches;
+const jumpPower=mobile ? -8.5 : -6.5;
+const gravity=mobile ? 0.30 : 0.32;
+
+let bird,pipes,score,running,dead,frame;
 
 function reset(){
  bird={x:75,y:230,v:0};
- pipes=[];score=0;frame=0;
- running=true;dead=false;
+ pipes=[];
+ score=0;
+ frame=0;
+ running=true;
+ dead=false;
  start.textContent="RESTART";
 }
 
 function flap(){
- if(!running || dead){reset();return;}
- bird.v=-6.5;
+ if(!running || dead){
+  reset();
+  return;
+ }
+ bird.v=jumpPower;
 }
 
-start.onclick=()=>reset();
-c.addEventListener("pointerdown",flap);
+start.onclick=reset;
+
+c.addEventListener("pointerdown",e=>{
+ e.preventDefault();
+ flap();
+});
+
 document.addEventListener("keydown",e=>{
- if(e.code==="Space"){e.preventDefault();flap();}
+ if(e.code==="Space"){
+  e.preventDefault();
+  flap();
+ }
 });
 
 function draw(){
@@ -70,7 +96,7 @@ function draw(){
 
  if(running && !dead){
   frame++;
-  bird.v+=0.32;
+  bird.v+=gravity;
   bird.y+=bird.v;
 
   if(frame%95===1)
@@ -81,20 +107,27 @@ function draw(){
    ctx.fillStyle="#00c853";
    ctx.fillRect(p.x,0,48,p.gap);
    ctx.fillRect(p.x,p.gap+145,48,520);
+
    if(!p.passed && p.x+48<bird.x){
-    score++;p.passed=true;
+    score++;
+    p.passed=true;
    }
+
    if(bird.x+14>p.x && bird.x-14<p.x+48 &&
-    (bird.y-13<p.gap || bird.y+13>p.gap+145))
+   (bird.y-13<p.gap || bird.y+13>p.gap+145))
     dead=true;
   });
+
   pipes=pipes.filter(p=>p.x>-55);
-  if(bird.y<0 || bird.y>520)dead=true;
+
+  if(bird.y<0 || bird.y>520)
+   dead=true;
  }
 
  ctx.font="bold 30px Arial";
  ctx.fillStyle="#fff";
  ctx.fillText("🤖",bird.x-18,bird.y+10);
+
  ctx.font="bold 25px Arial";
  ctx.fillStyle="#00ff88";
  ctx.fillText("SCORE: "+score,15,40);
@@ -108,11 +141,16 @@ function draw(){
   ctx.fillText(dead?"GAME OVER":"FLAPPY AI",180,230);
   ctx.fillStyle="white";
   ctx.font="17px Arial";
-  ctx.fillText(dead?"Press RESTART to play":"Press START to play",180,270);
+  ctx.fillText(
+   dead?"Tap to restart":"Press START to play",
+   180,270
+  );
   ctx.textAlign="left";
  }
+
  requestAnimationFrame(draw);
 }
+
 reset();
 running=false;
 draw();
