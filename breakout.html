@@ -1,0 +1,179 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Football 12 - Breakout AI</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#07130f;color:white;
+ font-family:Arial;text-align:center;
+}
+h1{color:#00ff88}
+canvas{
+ width:min(94vw,400px);height:auto;
+ background:#10251c;border:3px solid #00e676;
+ border-radius:12px;touch-action:none;
+}
+button{
+ padding:12px 25px;background:#00e676;
+ border:0;border-radius:10px;font-weight:bold;
+ font-size:17px;margin:12px;
+}
+</style>
+</head>
+<body>
+<h1>⚽ FOOTBALL 12 GAMES</h1>
+<p>🧱 BREAKOUT AI</p>
+<canvas id="game" width="400" height="550"></canvas>
+<br>
+<button id="start">START GAME</button>
+<p>Move with arrows, mouse or touch!</p>
+
+<script>
+const c=document.getElementById("game");
+const ctx=c.getContext("2d");
+const btn=document.getElementById("start");
+
+let ball,paddle,bricks,score,running,over;
+let left=false,right=false;
+let mouseX=null;
+let audio;
+
+function sound(freq=500){
+ try{
+  audio ||= new (window.AudioContext||window.webkitAudioContext)();
+  if(audio.state==="suspended")audio.resume();
+  const o=audio.createOscillator();
+  const g=audio.createGain();
+  o.frequency.value=freq;
+  g.gain.value=.045;
+  g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.09);
+  o.connect(g);g.connect(audio.destination);
+  o.start();o.stop(audio.currentTime+.09);
+ }catch(e){}
+}
+
+function reset(){
+ ball={x:200,y:420,dx:3,dy:-4,r:8};
+ paddle={x:150,y:510,w:100,h:12};
+ bricks=[];
+ score=0;over=false;running=true;
+ for(let r=0;r<5;r++){
+  for(let col=0;col<8;col++){
+   bricks.push({
+    x:12+col*48,y:55+r*27,
+    w:42,h:17,alive:true,
+    color:["#00e676","#00c853","#ffee58","#ff9800","#e040fb"][r]
+   });
+  }
+ }
+ btn.textContent="RESTART";
+}
+
+btn.onclick=()=>reset();
+
+document.addEventListener("keydown",e=>{
+ if(e.key==="ArrowLeft")left=true;
+ if(e.key==="ArrowRight")right=true;
+});
+document.addEventListener("keyup",e=>{
+ if(e.key==="ArrowLeft")left=false;
+ if(e.key==="ArrowRight")right=false;
+});
+
+function movePointer(e){
+ const rect=c.getBoundingClientRect();
+ mouseX=(e.clientX-rect.left)*400/rect.width;
+}
+c.addEventListener("pointermove",movePointer);
+
+function draw(){
+ ctx.clearRect(0,0,400,550);
+ ctx.fillStyle="#10251c";
+ ctx.fillRect(0,0,400,550);
+
+ if(running && !over){
+  if(left)paddle.x-=6;
+  if(right)paddle.x+=6;
+  if(mouseX!==null)paddle.x=mouseX-paddle.w/2;
+  paddle.x=Math.max(0,Math.min(400-paddle.w,paddle.x));
+
+  ball.x+=ball.dx;ball.y+=ball.dy;
+
+  if(ball.x<ball.r||ball.x>400-ball.r){
+   ball.dx*=-1;sound(400);
+  }
+  if(ball.y<ball.r){
+   ball.dy*=-1;sound(500);
+  }
+
+  if(ball.dy>0&&ball.y+ball.r>=paddle.y&&
+  ball.y-ball.r<=paddle.y+paddle.h&&
+  ball.x>=paddle.x&&ball.x<=paddle.x+paddle.w){
+   ball.dy=-Math.abs(ball.dy);
+   ball.dx=((ball.x-(paddle.x+paddle.w/2))/50)*4;
+   sound(700);
+  }
+
+  for(const b of bricks){
+   if(b.alive&&ball.x+ball.r>b.x&&
+   ball.x-ball.r<b.x+b.w&&
+   ball.y+ball.r>b.y&&
+   ball.y-ball.r<b.y+b.h){
+    b.alive=false;
+    ball.dy*=-1;
+    score++;
+    sound(850);
+    break;
+   }
+  }
+
+  if(ball.y>550){
+   over=true;running=false;
+  }
+  if(bricks.every(b=>!b.alive)){
+   over=true;running=false;
+  }
+ }
+
+ for(const b of bricks){
+  if(!b.alive)continue;
+  ctx.fillStyle=b.color;
+  ctx.fillRect(b.x,b.y,b.w,b.h);
+ }
+
+ ctx.fillStyle="#00e676";
+ ctx.fillRect(paddle.x,paddle.y,paddle.w,paddle.h);
+
+ ctx.beginPath();
+ ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);
+ ctx.fillStyle="white";ctx.fill();
+
+ ctx.fillStyle="white";
+ ctx.font="bold 22px Arial";
+ ctx.fillText("SCORE: "+score,12,30);
+
+ if(!running){
+  ctx.fillStyle="rgba(0,0,0,.7)";
+  ctx.fillRect(0,0,400,550);
+  ctx.textAlign="center";
+  ctx.fillStyle="#00ff88";
+  ctx.font="bold 28px Arial";
+  ctx.fillText(over?(bricks.every(b=>!b.alive)?"YOU WIN!":"GAME OVER"):"BREAKOUT AI",200,260);
+  ctx.fillStyle="white";
+  ctx.font="17px Arial";
+  ctx.fillText("Press START to play",200,295);
+  ctx.textAlign="left";
+ }
+ requestAnimationFrame(draw);
+}
+
+reset();
+running=false;
+draw();
+</script>
+</body>
+</html>
