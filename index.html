@@ -1,159 +1,73 @@
 
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><!DOCTYPE html>
+<html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Football 12 - Flappy AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Football 12 Games</title>
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;background:#07130f;color:white;
- font-family:Arial,sans-serif;text-align:center;
+margin:0;min-height:100vh;
+background:linear-gradient(135deg,#07152d,#102c48,#06101f);
+color:white;font-family:Tahoma,Arial;
+display:flex;align-items:center;justify-content:center;
+text-align:center;padding:25px
 }
-h1{color:#00ff88;margin:22px 0 5px}
-p{color:#b5d9c8}
-canvas{
- display:block;margin:20px auto;
- width:min(94vw,360px);
- height:auto;
- background:#142b22;
- border:3px solid #00ff88;
- border-radius:14px;
- touch-action:none;
+.container{width:100%;max-width:750px}
+h1{font-size:38px;color:#36e6a0}
+p{color:#b9c9dc}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;margin-top:35px}
+.game{
+background:#172d47;border:2px solid #31516c;
+border-radius:22px;padding:28px 15px;
+text-decoration:none;color:white;
+transition:.2s
 }
-button{
- background:#00e676;color:#062015;
- border:0;border-radius:10px;
- padding:13px 25px;font-size:17px;
- font-weight:bold;cursor:pointer;
-}
+.game:hover{transform:translateY(-7px);border-color:#36e6a0}
+.emoji{font-size:65px}
+h2{margin:12px 0}
+.play{background:#36e6a0;color:#061a24;padding:10px 24px;border-radius:20px;display:inline-block;font-weight:bold}
+footer{margin-top:35px;color:#8298ad}
 </style>
 </head>
 <body>
+<div class="container">
+<h1>⚽ FOOTBALL 12</h1>
+<p>به دنیای بازی‌های فوتبال ۱۲ خوش آمدی!</p>
 
-<h1>⚽ FOOTBALL 12 GAMES</h1>
-<p>🐤 FLAPPY AI — Powered by ChatGPT</p>
+<div class="games">
+<a class="game" href="flappy.html" onclick="playSound()">
+<div class="emoji">🤖</div>
+<h2>Flappy AI</h2>
+<p>پرواز کن و رکورد بزن!</p>
+<span class="play">PLAY ▶</span>
+</a>
 
-<canvas id="game" width="360" height="520"></canvas>
-<button id="start">START GAME</button>
-<p>Press SPACE or tap the game to fly!</p>
+<a class="game" href="breakout.html" onclick="playSound()">
+<div class="emoji">🧱</div>
+<h2>Breakout AI</h2>
+<p>آجرها رو نابود کن!</p>
+<span class="play">PLAY ▶</span>
+</a>
+</div>
+
+<footer>FOOTBALL 12 GAMES © 2026</footer>
+</div>
 
 <script>
-const c=document.getElementById("game");
-const ctx=c.getContext("2d");
-const start=document.getElementById("start");
-
-const mobile=window.matchMedia("(pointer: coarse)").matches;
-const jumpPower=mobile ? -8.5 : -6.5;
-const gravity=mobile ? 0.30 : 0.32;
-
-let bird,pipes,score,running,dead,frame;
-
-function reset(){
- bird={x:75,y:230,v:0};
- pipes=[];
- score=0;
- frame=0;
- running=true;
- dead=false;
- start.textContent="RESTART";
+function playSound(){
+const ctx=new (window.AudioContext||window.webkitAudioContext)();
+const osc=ctx.createOscillator();
+const gain=ctx.createGain();
+osc.type="sine";
+osc.frequency.setValueAtTime(660,ctx.currentTime);
+osc.frequency.setValueAtTime(880,ctx.currentTime+.08);
+gain.gain.setValueAtTime(.1,ctx.currentTime);
+gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.2);
+osc.connect(gain);gain.connect(ctx.destination);
+osc.start();osc.stop(ctx.currentTime+.2);
 }
-
-function flap(){
- if(!running || dead){
-  reset();
-  return;
- }
- bird.v=jumpPower;
-}
-
-start.onclick=reset;
-
-c.addEventListener("pointerdown",e=>{
- e.preventDefault();
- flap();
-});
-
-document.addEventListener("keydown",e=>{
- if(e.code==="Space"){
-  e.preventDefault();
-  flap();
- }
-});
-
-function draw(){
- ctx.clearRect(0,0,360,520);
- ctx.fillStyle="#142b22";
- ctx.fillRect(0,0,360,520);
-
- ctx.fillStyle="#1e4935";
- for(let i=0;i<8;i++){
-  ctx.beginPath();
-  ctx.arc(i*60,100+(i%3)*35,35,0,Math.PI*2);
-  ctx.fill();
- }
-
- if(running && !dead){
-  frame++;
-  bird.v+=gravity;
-  bird.y+=bird.v;
-
-  if(frame%95===1)
-   pipes.push({x:370,gap:145+Math.random()*70});
-
-  pipes.forEach(p=>{
-   p.x-=2.5;
-   ctx.fillStyle="#00c853";
-   ctx.fillRect(p.x,0,48,p.gap);
-   ctx.fillRect(p.x,p.gap+145,48,520);
-
-   if(!p.passed && p.x+48<bird.x){
-    score++;
-    p.passed=true;
-   }
-
-   if(bird.x+14>p.x && bird.x-14<p.x+48 &&
-   (bird.y-13<p.gap || bird.y+13>p.gap+145))
-    dead=true;
-  });
-
-  pipes=pipes.filter(p=>p.x>-55);
-
-  if(bird.y<0 || bird.y>520)
-   dead=true;
- }
-
- ctx.font="bold 30px Arial";
- ctx.fillStyle="#fff";
- ctx.fillText("🤖",bird.x-18,bird.y+10);
-
- ctx.font="bold 25px Arial";
- ctx.fillStyle="#00ff88";
- ctx.fillText("SCORE: "+score,15,40);
-
- if(!running || dead){
-  ctx.fillStyle="rgba(0,0,0,.65)";
-  ctx.fillRect(0,0,360,520);
-  ctx.textAlign="center";
-  ctx.fillStyle="#00ff88";
-  ctx.font="bold 27px Arial";
-  ctx.fillText(dead?"GAME OVER":"FLAPPY AI",180,230);
-  ctx.fillStyle="white";
-  ctx.font="17px Arial";
-  ctx.fillText(
-   dead?"Tap to restart":"Press START to play",
-   180,270
-  );
-  ctx.textAlign="left";
- }
-
- requestAnimationFrame(draw);
-}
-
-reset();
-running=false;
-draw();
 </script>
 </body>
 </html>
